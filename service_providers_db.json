@@ -1,0 +1,33 @@
+[
+  {
+    "id": 1,
+    "name": "Sarah Johnson",
+    "services": ["pet-walking", "pet-sitting"],
+    "location": "Nairobi",
+    "distance": "1.2 km",
+    "minCharge": 2500,
+    "phone": "+254-700-012345",
+    "email": "sarah@petcare.co.ke",
+    "availability": "available",
+    "rating": 4.8,
+    "reviews": 156,
+    "description": "Professional pet walker with 5 years experience. Loves all animals and provides excellent care.",
+    "profileImage": "https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/5c5a9d20-fa4e-49b4-a376-f567d074fe68.png"
+  },
+  {
+    "id": 2,
+    "name": "Mike Chen",
+    "services": ["house-cleaning", "deep-cleaning"],
+    "location": "Mombasa",
+    "distance": "3.5 km",
+    "minCharge": 3500,
+    "phone": "+254-701-045678",
+    "email": "mike@cleanpro.co.ke",
+    "availability": "available",
+    "rating": 4.9,
+    "reviews": 203,
+    "description": "Certified cleaning professional specializing in residential and commercial cleaning services.",
+    "profileImage": "https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/d0eb42dd-5203-4350-b032-99304a373309.png"
+  }
+
+]

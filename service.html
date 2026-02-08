@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ServiceConnect - Find Local Service Providers</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #9FE7F5;   /* new: light cyan */
+            --secondary-color: #429EBD; /* new: mid blue */
+            --accent-color: #F7AD19;    /* new: warm accent */
+            --text-color: #053F5C;      /* new: deep blue for text */
+            --bg-color: #ffffff;
+            --card-bg: #f9fafb;
+            --border-color: #e5e7eb;
+        }
+
+        [data-theme="dark"] {
+            --primary-color: #429EBD;   /* slightly deeper primary for dark */
+            --secondary-color: #9FE7F5; /* swapped for contrast in dark */
+            --accent-color: #F7AD19;
+            --text-color: #f3f9fb;      /* light text on dark bg */
+            --bg-color: #053F5C;        /* dark background */
+            --card-bg: #072f3f;         /* dark card background */
+            --border-color: #124a57;
+        }
+        [data-theme="dark"] select,
+        [data-theme="dark"] input,
+        [data-theme="dark"] textarea {
+            background-color: #072f3f;
+            color: #f3f9fb;
+            border-color: #124a57;
+        }
+        [data-theme="dark"] select:focus,
+        [data-theme="dark"] input:focus,
+        [data-theme="dark"] textarea:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px #60a5fa;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: all 0.3s ease;
+        }
+
+        .gradient-bg {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            color: var(--text-color);
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-secondary {
+            background: var(--secondary-color);
+            color: white;
+        }
+
+        .chat-window {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            background: var(--card-bg);
+        }
+
+        .message {
+            margin-bottom: 0.75rem;
+            padding: 0.5rem;
+            border-radius: 6px;
+        }
+
+        .message.user {
+            background: var(--primary-color);
+            color: white;
+            margin-left: 2rem;
+            text-align: right;
+        }
+
+        .message.provider {
+            background: var(--border-color);
+            margin-right: 2rem;
+        }
+
+        .stars {
+            color: #fbbf24;
+        }
+
+        .status-available {
+            background: #10b981;
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .status-busy {
+            background: #ef4444;
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .service-tag {
+            background: var(--accent-color);
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            margin: 0.125rem;
+            display: inline-block;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.75);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        @media (max-width: 768px) {
+            .grid-cols-3 {
+                grid-template-columns: 1fr;
+            }
+            
+            .md\:grid-cols-2 {
+                grid-template-columns: 1fr;
+            }
+            
+            .container {
+                padding: 1rem;
+            }
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 1rem;
+            background: var(--secondary-color);
+            color: white;
+            border-radius: 8px;
+            z-index: 1001;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- Header -->
+        <header class="gradient-bg text-white p-4 sticky top-0 z-50">
+            <div class="container mx-auto flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-handshake text-2xl"></i>
+                    <h1 class="text-2xl font-bold">ServiceConnect</h1>
+                </div>
+                <div class="flex items-center gap-4">
+                    <!-- Profile Icon Dropdown -->
+                    <div class="relative" id="profileDropdownContainer">
+                        <button id="profileIconBtn" class="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow hover:scale-105 transition">
+                            <i class="fas fa-user text-blue-500 text-xl"></i>
+                        </button>
+                        <div id="profileDropdown" class="absolute left-0 mt-2 w-64 bg-white text-black rounded-lg shadow-lg p-4 hidden z-50">
+                            <div id="profileDropdownContent">
+                                <!-- Login/Profile forms will be injected here -->
+                            </div>
+                        </div>
+                    </div>
+                    <button id="themeToggle" class="btn btn-secondary">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                    <button id="locationBtn" class="btn btn-primary">
+                        <i class="fas fa-location-dot"></i>
+                    </button>
+                    <button id="clientAccountBtn" class="btn btn-secondary">
+                        <i class="fas fa-user-plus"></i> Client Login / Signup
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Search and Filters Section -->
+        <section class="container mx-auto p-6">
+            <div class="card mb-6">
+                <h2 class="text-2xl font-bold mb-4">Find Service Providers Near You</h2>
+                
+                <div class="grid md:grid-cols-3 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Location</label>
+                        <select id="locationInput" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <option value="">Select Location</option>
+                            <option value="Nairobi">Nairobi</option>
+                            <option value="Mombasa">Mombasa</option>
+                            <option value="Kisumu">Kisumu</option>
+                            <option value="Eldoret">Eldoret</option>
+                            <option value="Nakuru">Nakuru</option>
+                            <option value="Thika">Thika</option>
+                            <option value="Kitale">Kitale</option>
+                            <option value="Machakos">Machakos</option>
+                            <option value="Meru">Meru</option>
+                            <option value="Nyeri">Nyeri</option>
+                            <option value="Kericho">Kericho</option>
+                            <option value="Garissa">Garissa</option>
+                            <option value="Kakamega">Kakamega</option>
+                            <option value="Bungoma">Bungoma</option>
+                            <option value="Malindi">Malindi</option>
+                            <option value="Isiolo">Isiolo</option>
+                            <option value="Lamu">Lamu</option>
+                            <option value="Voi">Voi</option>
+                            <option value="Narok">Narok</option>
+                            <option value="Migori">Migori</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Service Type</label>
+                        <select id="serviceFilter" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <option value="">All Services</option>
+                            <option value="pet-walking">Pet Walking</option>
+                            <option value="house-cleaning">House Cleaning</option>
+                            <option value="pest-control">Pest Control</option>
+                            <option value="gardening">Gardening</option>
+                            <option value="plumbing">Plumbing</option>
+                            <option value="electrical">Electrical</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <button id="searchBtn" class="btn btn-primary">
+                    <i class="fas fa-search"></i>
+                    Search Providers
+                </button>
+            </div>
+        </section>
+
+        <!-- Service Providers Grid -->
+        <section class="container mx-auto px-6 pb-6">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold">Available Service Providers</h2>
+                <div class="flex gap-2">
+                    <button id="gridView" class="btn btn-secondary active">
+                        <i class="fas fa-th-large"></i>
+                    </button>
+                    <button id="listView" class="btn btn-secondary">
+                        <i class="fas fa-list"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div id="loadingSpinner" class="hidden text-center py-8">
+                <div class="loading mx-auto"></div>
+                <p class="mt-2">Finding providers near you...</p>
+            </div>
+            
+            <div id="providersGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Service Provider Cards will be dynamically generated -->
+            </div>
+        </section>
+
+        <!-- Provider Detail Modal -->
+        <div id="providerModal" class="modal hidden">
+            <div class="modal-content">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-2xl font-bold">Provider Details</h3>
+                    <button id="closeModal" class="text-2xl">×</button>
+                </div>
+                <div id="modalContent">
+                    <!-- Modal content will be dynamically populated -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Modal -->
+        <div id="chatModal" class="modal hidden">
+            <div class="modal-content">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold">Chat with Provider</h3>
+                    <button id="closeChatModal" class="text-2xl">×</button>
+                </div>
+                
+                <div id="chatWindow" class="chat-window mb-4">
+                    <!-- Chat messages will appear here -->
+                </div>
+                
+                <div class="flex gap-2">
+                    <input type="text" id="chatInput" placeholder="Type your message..." 
+                           class="flex-1 p-3 border border-gray-300 rounded-lg">
+                    <button id="sendMessage" class="btn btn-primary">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notification -->
+        <div id="notification" class="notification">
+            <span id="notificationText"></span>
+        </div>
+
+        <!-- Add Service Provider Section -->
+        <section class="container mx-auto p-6">
+            <div class="card mb-6">
+                <h2 class="text-xl font-bold mb-4">Become a Service Provider</h2>
+                <form id="addProviderForm" class="grid md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Full Name</label>
+                        <input type="text" id="providerName" required class="w-full p-3 border border-gray-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Location</label>
+                        <input type="text" id="providerLocation" required class="w-full p-3 border border-gray-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Phone</label>
+                        <input type="text" id="providerPhone" required class="w-full p-3 border border-gray-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Email</label>
+                        <input type="email" id="providerEmail" required class="w-full p-3 border border-gray-300 rounded-lg">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium mb-2">Services (comma separated)</label>
+                        <input type="text" id="providerServices" required placeholder="e.g. plumbing, electrical" class="w-full p-3 border border-gray-300 rounded-lg">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium mb-2">Description</label>
+                        <textarea id="providerDescription" required class="w-full p-3 border border-gray-300 rounded-lg"></textarea>
+                    </div>
+                    <div class="md:col-span-2 flex justify-end">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-plus"></i> Add Provider
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Provider Login & Profile Update Section -->
+        <!-- Removed as per new design - integrated into profile icon dropdown -->
+
+        <!-- Client Account Modal -->
+        <div id="clientModal" class="modal hidden">
+            <div class="modal-content">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold">Client Account</h3>
+                    <button id="closeClientModal" class="text-2xl">×</button>
+                </div>
+                <div id="clientModalContent">
+                    <!-- Client login/signup form will be injected here -->
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+		// Add API base (use server when opened via file://)
+		const API_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:5000' : '';
+
+		let serviceProviders = [];
+		let filteredProviders = [];
+
+        // DOM elements
+        const themeToggle = document.getElementById('themeToggle');
+        const locationBtn = document.getElementById('locationBtn');
+        const currentLocation = document.getElementById('currentLocation');
+        const locationInput = document.getElementById('locationInput');
+        const serviceFilter = document.getElementById('serviceFilter');
+        const searchBtn = document.getElementById('searchBtn');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const providersGrid = document.getElementById('providersGrid');
+        const providerModal = document.getElementById('providerModal');
+        const chatModal = document.getElementById('chatModal');
+        const notification = document.getElementById('notification');
+
+        // Ensure provider / client globals exist (some files didn't declare these)
+        let loggedInProvider = null;
+        let clients = [];
+        let loggedInClient = null;
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', async function() {
+            await loadProvidersFromServer();
+            setupEventListeners();
+            document.getElementById('addProviderForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                addProvider();
+            });
+            document.getElementById('sendMessage').addEventListener('click', sendMessage);
+            document.getElementById('closeChatModal').addEventListener('click', function() {
+                document.getElementById('chatModal').classList.add('hidden');
+            });
+            document.getElementById('closeModal').addEventListener('click', function() {
+                document.getElementById('providerModal').classList.add('hidden');
+            });
+            document.getElementById('chatModal').addEventListener('click', function(e) {
+                if (e.target === this) this.classList.add('hidden');
+            });
+        });
+        
+        // Fetch providers from backend (use API_BASE and normalize services)
+        async function loadProvidersFromServer() {
+            try {
+                const res = await fetch(`${API_BASE}/providers`);
+                if (!res.ok) throw new Error('Failed to load providers: ' + res.status);
+                serviceProviders = await res.json();
+
+                // Normalize services to array to avoid undefined errors
+                serviceProviders = serviceProviders.map(p => ({
+                    ...p,
+                    services: Array.isArray(p.services) ? p.services : (p.services ? p.services.split(',') : []),
+                    availability: p.availability || 'unknown'
+                }));
+
+                filteredProviders = [...serviceProviders];
+                await renderProviders();
+            } catch (err) {
+                console.error(err);
+                serviceProviders = [];
+                filteredProviders = [];
+                renderProviders();
+                showNotification('Unable to load providers from server. Start the backend and open the app via http://127.0.0.1:5000/', 'error');
+            }
+        }
+
+        function setupEventListeners() {
+            themeToggle.addEventListener('click', toggleTheme);
+            locationBtn.addEventListener('click', detectLocation);
+            searchBtn.addEventListener('click', searchProviders);
+            serviceFilter.addEventListener('change', filterProviders);
+            document.getElementById('profileIconBtn').addEventListener('click', toggleProfileDropdown);
+            document.getElementById('clientAccountBtn').addEventListener('click', function() {
+                renderClientModalContent();
+                document.getElementById('clientModal').classList.remove('hidden');
+            });
+            document.getElementById('closeClientModal').addEventListener('click', function() {
+                document.getElementById('clientModal').classList.add('hidden');
+            });
+            document.getElementById('clientModal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.add('hidden');
+                }
+            });
+            document.addEventListener('click', function(e) {
+                const dropdown = document.getElementById('profileDropdown');
+                if (dropdown && !dropdown.contains(e.target) && e.target !== document.getElementById('profileIconBtn')) {
+                    dropdown.classList.add('hidden');
+                }
+            });
+        }
+
+        function toggleProfileDropdown() {
+            const dropdown = document.getElementById('profileDropdown');
+            if (dropdown.classList.contains('hidden')) {
+                renderProfileDropdownContent();
+                dropdown.classList.remove('hidden');
+            } else {
+                dropdown.classList.add('hidden');
+            }
+        }
+
+        function renderProfileDropdownContent() {
+            const content = document.getElementById('profileDropdownContent');
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const cardBg = isDark ? 'linear-gradient(135deg, #3b82f6, #10b981)' : '#fff';
+            const textColor = isDark ? 'white' : '#222';
+            if (!loggedInProvider) {
+                content.innerHTML = `
+                    <div style="background: ${cardBg}; border-radius: 16px; padding: 24px 16px; text-align: center; color: ${textColor}; box-shadow: 0 4px 16px rgba(0,0,0,0.08);">
+                        <i class='fas fa-user-circle' style='font-size: 56px; margin-bottom: 8px; color: ${isDark ? 'white' : '#3b82f6'};'></i>
+                        <h3 style="font-size: 1.25rem; font-weight: bold; margin-bottom: 8px;">Service Provider Login</h3>
+                        <form id="providerLoginForm" class="flex flex-col gap-3 mt-2">
+                            <input type="email" id="loginEmail" placeholder="Enter your email" required style="padding: 10px; border-radius: 8px; border: 1px solid #e5e7eb; margin-bottom: 8px; color: #222;">
+                            <button type="submit" style="background: #10b981; color: white; font-weight: bold; border-radius: 8px; padding: 10px; font-size: 1rem; border: none; cursor: pointer;">
+                                <i class="fas fa-sign-in-alt"></i> Login
+                            </button>
+                        </form>
+                    </div>
+                `;
+                document.getElementById('providerLoginForm').addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    providerLogin();
+                });
+            } else {
+                content.innerHTML = `
+                    <div style="background: linear-gradient(135deg, #3b82f6, #10b981); border-radius: 16px 16px 0 0; padding: 24px 16px; text-align: center; color: white;">
+                        <img src="${loggedInProvider.profileImage}" style="width: 64px; height: 64px; border-radius: 50%; object-fit: cover; margin-bottom: 8px; border: 3px solid #fff;">
+                        <div style="font-size: 1.1rem; font-weight: bold;">${loggedInProvider.name}</div>
+                        <div style="font-size: 0.9rem; color: #e0e7ef; margin-bottom: 12px;">${loggedInProvider.email}</div>
+                    </div>
+                    <div style="background: ${cardBg}; color: ${textColor}; border-radius: 0 0 16px 16px; padding: 16px;">
+                        <form id="updateProviderForm" class="flex flex-col gap-2 mt-2" style="text-align: left;">
+                            <label style="font-size: 0.95rem; font-weight: 500;">Full Name</label>
+                            <input type="text" id="updateName" required style="padding: 8px; border-radius: 8px; border: 1px solid #e5e7eb; color: #222;">
+                            <label style="font-size: 0.95rem; font-weight: 500;">Location</label>
+                            <input type="text" id="updateLocation" required style="padding: 8px; border-radius: 8px; border: 1px solid #e5e7eb; color: #222;">
+                            <label style="font-size: 0.95rem; font-weight: 500;">Phone</label>
+                            <input type="text" id="updatePhone" required style="padding: 8px; border-radius: 8px; border: 1px solid #e5e7eb; color: #222;">
+                            <label style="font-size: 0.95rem; font-weight: 500;">Email</label>
+                            <input type="email" id="updateEmail" required style="padding: 8px; border-radius: 8px; border: 1px solid #e5e7eb; background: #f3f4f6; color: #888;" disabled>
+                            <label style="font-size: 0.95rem; font-weight: 500;">Services (comma separated)</label>
+                            <input type="text" id="updateServices" required style="padding: 8px; border-radius: 8px; border: 1px solid #e5e7eb; color: #222;">
+                            <label style="font-size: 0.95rem; font-weight: 500;">Description</label>
+                            <textarea id="updateDescription" required style="padding: 8px; border-radius: 8px; border: 1px solid #e5e7eb; color: #222;"></textarea>
+                            <div class="flex gap-2 mt-3">
+                                <button type="submit" style="background: #3b82f6; color: white; font-weight: bold; border-radius: 8px; padding: 10px; font-size: 1rem; border: none; cursor: pointer; flex: 1;">
+                                    <i class="fas fa-save"></i> Update
+                                </button>
+                                <button type="button" id="deleteAccountBtn" style="background: #ef4444; color: white; font-weight: bold; border-radius: 8px; padding: 10px; font-size: 1rem; border: none; cursor: pointer; flex: 1;">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                `;
+                document.getElementById('updateName').value = loggedInProvider.name;
+                document.getElementById('updateLocation').value = loggedInProvider.location;
+                document.getElementById('updatePhone').value = loggedInProvider.phone;
+                document.getElementById('updateEmail').value = loggedInProvider.email;
+                document.getElementById('updateServices').value = loggedInProvider.services.map(s => s.replace(/-/g, ' ')).join(', ');
+                document.getElementById('updateDescription').value = loggedInProvider.description;
+                document.getElementById('updateProviderForm').addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    updateProviderProfile();
+                });
+                document.getElementById('deleteAccountBtn').addEventListener('click', function() {
+                    deleteProviderAccount();
+                });
+            }
+        }
+
+        function toggleTheme() {
+            currentTheme = currentTheme === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', currentTheme);
+            
+            const icon = themeToggle.querySelector('i');
+            icon.className = currentTheme === 'light' ? 'fas fa-moon' : 'fas fa-sun';
+            
+            showNotification(`Switched to ${currentTheme} theme`);
+        }
+
+        function detectLocation() {
+            if (navigator.geolocation) {
+                locationBtn.innerHTML = '<div class="loading"></div>';
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        const lat = position.coords.latitude;
+                        const lon = position.coords.longitude;
+                        fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=14&addressdetails=1`)
+                            .then(res => res.json())
+                            .then(data => {
+                                let area = data.address.suburb || data.address.town || data.address.city || data.address.village || data.address.county || data.address.state || 'Kenya';
+                                // Set dropdown value if found
+                                const foundOption = Array.from(locationInput.options).find(opt => opt.value.toLowerCase() === area.toLowerCase());
+                                if (foundOption) {
+                                    locationInput.value = foundOption.value;
+                                } else {
+                                    locationInput.value = 'Other';
+                                }
+                                locationBtn.innerHTML = '<i class="fas fa-location-dot"></i>';
+                                showNotification('Location detected: ' + area);
+                                filterProviders();
+                            })
+                            .catch(() => {
+                                locationBtn.innerHTML = '<i class="fas fa-location-dot"></i>';
+                                showNotification('Unable to detect location. Please enter manually.', 'error');
+                            });
+                    },
+                    function() {
+                        locationBtn.innerHTML = '<i class="fas fa-location-dot"></i>';
+                        showNotification('Unable to detect location. Please enter manually.', 'error');
+                    }
+                );
+            } else {
+                showNotification('Geolocation is not supported by this browser.', 'error');
+            }
+        }
+
+        async function searchProviders() {
+            showLoading(true);
+            
+            setTimeout(() => {
+                filterProviders();
+                showLoading(false);
+                showNotification('Search completed!');
+            }, 1000);
+        }
+
+        async function filterProviders() {
+            const serviceType = serviceFilter.value;
+            const location = locationInput.value.toLowerCase();
+            filteredProviders = serviceProviders.filter(provider => {
+                const matchesService = !serviceType || provider.services.includes(serviceType);
+                const matchesLocation = !location || provider.location.toLowerCase().includes(location);
+                return matchesService && matchesLocation;
+            });
+            renderProviders();
+        }
+
+        async function renderProviders() {
+            if (filteredProviders.length === 0) {
+                providersGrid.innerHTML = `
+                    <div class="col-span-full text-center py-12">
+                        <i class="fas fa-search text-6xl text-gray-400 mb-4"></i>
+                        <h3 class="text-xl font-semibold mb-2">No providers found</h3>
+                        <p class="text-gray-600">Try adjusting your search criteria</p>
+                    </div>
+                `;
+                return;
+            }
+
+            providersGrid.innerHTML = filteredProviders.map(provider => `
+                <div class="card provider-card" data-provider-id="${provider.id}">
+                    <div class="flex items-start gap-4 mb-4">
+                        <img src="${provider.profileImage}" 
+                             alt="Professional headshot of ${provider.name}, service provider specializing in ${provider.services.join(', ')}"
+                             class="w-16 h-16 rounded-full object-cover">
+                        <div class="flex-1">
+                            <div class="flex justify-between items-start">
+                                <h3 class="text-xl font-bold">${provider.name}</h3>
+                                <span class="status-${provider.availability}">${provider.availability}</span>
+                            </div>
+                            <div class="flex items-center gap-2 mt-1">
+                                <div class="stars">
+                                    ${generateStars(provider.rating)}
+                                </div>
+                                <span class="text-sm text-gray-600">${provider.rating} (${provider.reviews} reviews)</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        ${provider.services.map(service => 
+                            `<span class="service-tag">${formatServiceName(service)}</span>`
+                        ).join('')}
+                    </div>
+                    <div class="grid grid-cols-2 gap-4 text-sm mb-4">
+                        <div>
+                            <i class="fas fa-location-dot text-blue-500"></i>
+                            <span>${provider.location} (${provider.distance})</span>
+                        </div>
+                        <div>
+                            <i class="fas fa-dollar-sign text-green-500"></i>
+                            <span>From $${provider.minCharge}</span>
+                        </div>
+                    </div>
+                    <p class="text-gray-600 text-sm mb-4">${provider.description}</p>
+                    <div class="flex gap-2">
+                        <button class="btn btn-primary flex-1 view-profile" data-provider-id="${provider.id}">
+                            <i class="fas fa-user"></i>
+                            View Profile
+                        </button>
+                        <button class="btn btn-secondary chat-btn" data-provider-id="${provider.id}">
+                            <i class="fas fa-message"></i>
+                            Chat
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            // Add event listeners to cards
+            document.querySelectorAll('.view-profile').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const providerId = parseInt(this.dataset.providerId);
+                    showProviderDetails(providerId);
+                });
+            });
+
+            document.querySelectorAll('.chat-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const providerId = parseInt(this.dataset.providerId);
+                    openChat(providerId);
+                });
+            });
+        }
+
+        function generateStars(rating) {
+            const fullStars = Math.floor(rating);
+            const hasHalfStar = rating % 1 !== 0;
+            let stars = '';
+            
+            for (let i = 0; i < fullStars; i++) {
+                stars += '<i class="fas fa-star"></i>';
+            }
+            
+            if (hasHalfStar) {
+                stars += '<i class="fas fa-star-half-alt"></i>';
+            }
+            
+            const emptyStars = 5 - Math.ceil(rating);
+            for (let i = 0; i < emptyStars; i++) {
+                stars += '<i class="far fa-star"></i>';
+            }
+            
+            return stars;
+        }
+
+        function formatServiceName(service) {
+            return service.split('-').map(word => 
+                word.charAt(0).toUpperCase() + word.slice(1)
+            ).join(' ');
+        }
+
+        function showProviderDetails(providerId) {
+            const provider = serviceProviders.find(p => p.id === providerId);
+            if (!provider) return;
+
+            const modalContent = document.getElementById('modalContent');
+            modalContent.innerHTML = `
+                <div class="flex items-center gap-4 mb-6">
+                    <img src="${provider.profileImage}" 
+                         alt="Professional headshot of ${provider.name}, service provider specializing in ${provider.services.join(', ')}"
+                         class="w-24 h-24 rounded-full object-cover">
+                    <div>
+                        <h3 class="text-2xl font-bold">${provider.name}</h3>
+                        <div class="flex items-center gap-2 mt-2">
+                            <div class="stars">
+                                ${generateStars(provider.rating)}
+                            </div>
+                            <span>${provider.rating} (${provider.reviews} reviews)</span>
+                        </div>
+                        <span class="status-${provider.availability} mt-2 inline-block">${provider.availability}</span>
+                    </div>
+                </div>
+                
+                <div class="grid md:grid-cols-2 gap-6 mb-6">
+                    <div>
+                        <h4 class="font-bold mb-2">Services Offered</h4>
+                        <div class="mb-4">
+                            ${provider.services.map(service => 
+                                `<span class="service-tag">${formatServiceName(service)}</span>`
+                            ).join('')}
+                        </div>
+                        
+                        <h4 class="font-bold mb-2">Contact Information</h4>
+                        <div class="space-y-2">
+                            <div><i class="fas fa-phone text-blue-500"></i> ${provider.phone}</div>
+                            <div><i class="fas fa-envelope text-blue-500"></i> ${provider.email}</div>
+                            <div><i class="fas fa-location-dot text-blue-500"></i> ${provider.location} (${provider.distance})</div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h4 class="font-bold mb-2">Pricing</h4>
+                        <div class="text-2xl font-bold text-green-600 mb-4">From $${provider.minCharge}</div>
+                        
+                        <h4 class="font-bold mb-2">About</h4>
+                        <p class="text-gray-600">${provider.description}</p>
+                    </div>
+                </div>
+                
+                <div class="flex gap-3">
+                    <button class="btn btn-primary flex-1" onclick="bookService(${provider.id})">
+                        <i class="fas fa-calendar-check"></i>
+                        Book Service
+                    </button>
+                    <button class="btn btn-secondary" onclick="openChat(${provider.id})">
+                        <i class="fas fa-message"></i>
+                        Start Chat
+                    </button>
+                    <button class="btn btn-secondary" onclick="callProvider('${provider.phone}')">
+                        <i class="fas fa-phone"></i>
+                        Call Now
+                    </button>
+                </div>
+            `;
+
+            providerModal.classList.remove('hidden');
+        }
+
+        function openChat(providerId) {
+            const provider = serviceProviders.find(p => p.id === providerId);
+            if (!provider) return;
+
+            if (!chatMessages[providerId]) {
+                chatMessages[providerId] = [
+                    {
+                        sender: 'provider',
+                        message: `Hi! I'm ${provider.name}. How can I help you today?`,
+                        timestamp: new Date()
+                    }
+                ];
+            }
+
+            displayChatMessages(providerId);
+            chatModal.classList.remove('hidden');
+            
+            // Store current chat provider
+            chatModal.dataset.providerId = providerId;
+        }
+
+        function displayChatMessages(providerId) {
+            const chatWindow = document.getElementById('chatWindow');
+            const messages = chatMessages[providerId] || [];
+            
+            chatWindow.innerHTML = messages.map(msg => `
+                <div class="message ${msg.sender}">
+                    <div class="font-medium text-sm">${msg.sender === 'user' ? 'You' : serviceProviders.find(p => p.id === providerId)?.name}</div>
+                    <div>${msg.message}</div>
+                    <div class="text-xs opacity-75 mt-1">${formatTime(msg.timestamp)}</div>
+                </div>
+            `).join('');
+            
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        function sendMessage() {
+            const chatInput = document.getElementById('chatInput');
+            const message = chatInput.value.trim();
+            const providerId = parseInt(chatModal.dataset.providerId);
+            
+            if (!message) return;
+
+            if (!chatMessages[providerId]) {
+                chatMessages[providerId] = [];
+            }
+
+            // Add user message
+            chatMessages[providerId].push({
+                sender: 'user',
+                message: message,
+                timestamp: new Date()
+            });
+
+            // Simulate provider response
+            setTimeout(() => {
+                const responses = [
+                    "Thank you for your message! I'll get back to you shortly.",
+                    "I'm available to help. When would you like to schedule the service?",
+                    "Great! Let me check my availability for you.",
+                    "I'd be happy to provide that service. What's your preferred time?",
+                    "Thanks for reaching out! I have availability this week."
+                ];
+                
+                chatMessages[providerId].push({
+                    sender: 'provider',
+                    message: responses[Math.floor(Math.random() * responses.length)],
+                    timestamp: new Date()
+                });
+                
+                displayChatMessages(providerId);
+            }, 1000);
+
+            chatInput.value = '';
+            displayChatMessages(providerId);
+        }
+
+        function formatTime(date) {
+            return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        async function bookService(providerId) {
+            const provider = serviceProviders.find(p => p.id === providerId);
+            showNotification(`Booking request sent to ${provider.name}! They will contact you shortly.`);
+            providerModal.classList.add('hidden');
+            if (loggedInClient) {
+                setTimeout(() => {
+                    showRatingModal(providerId);
+                }, 1500);
+            }
+        }
+
+        async function showRatingModal(providerId) {
+            const provider = serviceProviders.find(p => p.id === providerId);
+            if (!provider) return;
+            const modal = document.createElement('div');
+            modal.className = 'modal';
+            modal.innerHTML = `
+                <div class="modal-content">
+                    <h3 class="text-xl font-bold mb-4">Rate ${provider.name}</h3>
+                    <div class="flex gap-2 mb-4" id="ratingStars">
+                        ${[1,2,3,4,5].map(i => `<i class="fa-star fa-2x far" data-value="${i}" style="cursor:pointer;color:#fbbf24;"></i>`).join('')}
+                    </div>
+                    <button id="submitRatingBtn" class="btn btn-primary w-full mt-2">Submit Rating</button>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            let selectedRating = 0;
+            modal.querySelectorAll('.fa-star').forEach(star => {
+                star.addEventListener('click', function() {
+                    selectedRating = parseInt(this.dataset.value);
+                    modal.querySelectorAll('.fa-star').forEach((s, idx) => {
+                        s.className = idx < selectedRating ? 'fas fa-star fa-2x' : 'far fa-star fa-2x';
+                    });
+                });
+            });
+            modal.querySelector('#submitRatingBtn').addEventListener('click', async function() {
+                if (selectedRating === 0) {
+                    showNotification('Please select a rating.', 'error');
+                    return;
+                }
+                // Update provider rating locally
+                provider.rating = ((provider.rating * provider.reviews) + selectedRating) / (provider.reviews + 1);
+                provider.reviews += 1;
+                await renderProviders();
+                showNotification('Thank you for your rating!');
+                document.body.removeChild(modal);
+            });
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    document.body.removeChild(modal);
+                }
+            });
+        }
+
+        function showLoading(show) {
+            loadingSpinner.classList.toggle('hidden', !show);
+            providersGrid.classList.toggle('hidden', show);
+        }
+
+        function showNotification(message, type = 'success') {
+            const notificationText = document.getElementById('notificationText');
+            notificationText.textContent = message;
+            
+            notification.className = `notification ${type === 'error' ? 'bg-red-500' : 'bg-green-500'}`;
+            notification.classList.add('show'); // FIX: add .show class
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // addProvider: POST to backend then refresh UI (use API_BASE)
+        async function addProvider() {
+            const name = document.getElementById('providerName').value.trim();
+            const location = document.getElementById('providerLocation').value.trim();
+            const phone = document.getElementById('providerPhone').value.trim();
+            const email = document.getElementById('providerEmail').value.trim();
+            const servicesArr = document.getElementById('providerServices').value.split(',').map(s => s.trim().toLowerCase().replace(/ /g, '-')).filter(Boolean);
+            const description = document.getElementById('providerDescription').value.trim();
+            if (!name || !location || !phone || !email || servicesArr.length === 0 || !description) {
+                showNotification('Please fill in all fields.', 'error');
+                return;
+            }
+
+            const payload = {
+                name,
+                services: servicesArr,
+                location,
+                distance: '0.5 km',
+                minCharge: 2000,
+                phone,
+                email,
+                availability: 'available',
+                rating: 5.0,
+                reviews: 0,
+                description,
+                profileImage: 'https://ui-avatars.com/api/?name=' + encodeURIComponent(name) + '&background=random'
+            };
+
+            try {
+                const res = await fetch(`${API_BASE}/providers`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({ error: 'Failed' }));
+                    showNotification(err.error || 'Failed to add provider', 'error');
+                    return;
+                }
+                const created = await res.json();
+                // normalize created.services
+                created.services = Array.isArray(created.services) ? created.services : (created.services ? created.services.split(',') : []);
+                serviceProviders.push(created);
+                filteredProviders = [...serviceProviders];
+                await renderProviders();
+                showNotification('Provider added successfully!');
+                document.getElementById('addProviderForm').reset();
+            } catch (err) {
+                console.error(err);
+                showNotification('Failed to add provider (network error)', 'error');
+            }
+        }
+ 
+        async function providerLogin() {
+            const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+            const provider = serviceProviders.find(p => p.email.toLowerCase() === email);
+            if (!provider) {
+                showNotification('No provider found with that email.', 'error');
+                return;
+            }
+            loggedInProvider = provider;
+            renderProfileDropdownContent();
+            showNotification('Logged in successfully!');
+        }
+        async function updateProviderProfile() {
+            if (!loggedInProvider) return;
+            const updated = {
+                name: document.getElementById('updateName').value.trim(),
+                location: document.getElementById('updateLocation').value.trim(),
+                phone: document.getElementById('updatePhone').value.trim(),
+                services: document.getElementById('updateServices').value.split(',').map(s => s.trim().toLowerCase().replace(/ /g, '-')).filter(Boolean),
+                description: document.getElementById('updateDescription').value.trim(),
+                profileImage: 'https://ui-avatars.com/api/?name=' + encodeURIComponent(document.getElementById('updateName').value.trim()) + '&background=random'
+            };
+            // Update provider in serviceProviders array
+            const index = serviceProviders.findIndex(p => p.id === loggedInProvider.id);
+            if (index !== -1) {
+                serviceProviders[index] = { ...serviceProviders[index], ...updated };
+            }
+            await renderProviders();
+            renderProfileDropdownContent();
+            showNotification('Profile updated successfully!');
+        }
+        async function deleteProviderAccount() {
+            if (!loggedInProvider) return;
+            // Remove provider from serviceProviders array
+            const index = serviceProviders.findIndex(p => p.id === loggedInProvider.id);
+            if (index !== -1) {
+                serviceProviders.splice(index, 1);
+            }
+            loggedInProvider = null;
+            await renderProviders();
+            renderProfileDropdownContent();
+            showNotification('Account deleted successfully!');
+        }
+
+        function renderClientModalContent() {
+            const content = document.getElementById('clientModalContent');
+            if (!loggedInClient) {
+                content.innerHTML = `
+                    <form id="clientSignupForm" class="flex flex-col gap-3">
+                        <input type="text" id="clientName" placeholder="Full Name" required class="p-3 border rounded">
+                        <input type="email" id="clientEmail" placeholder="Email" required class="p-3 border rounded">
+                        <input type="password" id="clientPassword" placeholder="Password" required class="p-3 border rounded">
+                        <button type="submit" class="btn btn-primary w-full">Sign Up</button>
+                    </form>
+                    <div class="mt-4 text-center text-sm">Already have an account? <a href="#" id="showClientLogin" class="text-blue-500 underline">Login</a></div>
+                `;
+                document.getElementById('clientSignupForm').addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    clientSignup();
+                });
+                document.getElementById('showClientLogin').addEventListener('click', function(e) {
+                    e.preventDefault();
+                    renderClientLoginForm();
+                });
+            } else {
+                content.innerHTML = `
+                    <div class="mb-4 text-center">
+                        <div class="font-bold text-lg">Welcome, ${loggedInClient.name}</div>
+                        <div class="text-sm text-gray-500">${loggedInClient.email}</div>
+                    </div>
+                    <button id="clientLogoutBtn" class="btn btn-secondary w-full">Logout</button>
+                `;
+                document.getElementById('clientLogoutBtn').addEventListener('click', function() {
+                    loggedInClient = null;
+                    renderClientModalContent();
+                });
+            }
+        }
+
+        function renderClientLoginForm() {
+            const content = document.getElementById('clientModalContent');
+            content.innerHTML = `
+                <form id="clientLoginForm" class="flex flex-col gap-3">
+                    <input type="email" id="clientLoginEmail" placeholder="Email" required class="p-3 border rounded">
+                    <input type="password" id="clientLoginPassword" placeholder="Password" required class="p-3 border rounded">
+                    <button type="submit" class="btn btn-primary w-full">Login</button>
+                </form>
+                <div class="mt-4 text-center text-sm">Don't have an account? <a href="#" id="showClientSignup" class="text-blue-500 underline">Sign Up</a></div>
+            `;
+            document.getElementById('clientLoginForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                clientLogin();
+            });
+            document.getElementById('showClientSignup').addEventListener('click', function(e) {
+                e.preventDefault();
+                renderClientModalContent();
+            });
+        }
+
+        async function clientSignup() {
+            const name = document.getElementById('clientName').value.trim();
+            const email = document.getElementById('clientEmail').value.trim().toLowerCase();
+            const password = document.getElementById('clientPassword').value;
+            if (!name || !email || !password) {
+                showNotification('Please fill in all fields.', 'error');
+                return;
+            }
+            const newClient = {
+                id: clients.length + 1,
+                name,
+                email,
+                password
+            };
+            clients.push(newClient);
+            loggedInClient = newClient;
+            renderClientModalContent();
+            showNotification('Account created successfully!');
+        }
+
+        async function clientLogin() {
+            const email = document.getElementById('clientLoginEmail').value.trim().toLowerCase();
+            const password = document.getElementById('clientLoginPassword').value;
+            const client = clients.find(c => c.email === email && c.password === password);
+            if (!client) {
+                showNotification('Invalid email or password.', 'error');
+                return;
+            }
+            loggedInClient = client;
+            renderClientModalContent();
+            showNotification('Logged in successfully!');
+        }
+
+        // Simulate real-time updates (guard against empty array)
+        setInterval(() => {
+            if (!Array.isArray(serviceProviders) || serviceProviders.length === 0) return;
+            if (Math.random() < 0.1) { // 10% chance every 5 seconds
+                const randomProvider = serviceProviders[Math.floor(Math.random() * serviceProviders.length)];
+                if (!randomProvider) return;
+                randomProvider.availability = randomProvider.availability === 'available' ? 'busy' : 'available';
+
+                if (filteredProviders.find(p => p && p.id === randomProvider.id)) {
+                    renderProviders();
+                    showNotification(`${randomProvider.name}'s availability updated`);
+                }
+            }
+        }, 5000);
+    </script>
+</body>
+</html>
+
